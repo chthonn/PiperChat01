@@ -239,4 +239,4 @@ npm run test:auth:unit
 - Set `NODE_ENV=production`
 - Use a production MongoDB connection string
 - Configure Logtail variables if production logging is needed
-- Prefer `MAIL_TRANSPORT=gmail_api` for production deployments
+- Prefer `MAIL_TRANSPORT=gmail_api` for production deployments# TODO: [bug]: add backend test script and extend ci workflow (#29)
