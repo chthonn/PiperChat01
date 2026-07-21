@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 export default function AuthShell({ children }) {
 
   return (
-    <div
+    <main
       className="relative overflow-x-hidden min-h-dvh"
       style={{ background: "#0a0a0f" }}
     >
@@ -269,6 +269,6 @@ export default function AuthShell({ children }) {
           </motion.section>
         </div>
       </div >
-    </div >
+    </main>
   );
 }

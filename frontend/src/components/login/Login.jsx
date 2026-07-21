@@ -223,7 +223,8 @@ function Login() {
             <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-[70%] -translate-y-1/2"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-[70%] -translate-y-1/2 p-2 rounded-md"
                 style={{cursor : 'pointer'}}
               >
                 {showPassword ? ( <FiEyeOff size={14} style={{ color: "var(--text-secondary)" }} />) : (
