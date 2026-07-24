@@ -122,6 +122,7 @@ router.post("/signup", expressRateLimit("auth"), async (req, res) => {
   if (response.message === "not_TLE" || response.message === "TLE_2") {
     const usernameResponse = await isUsernameAvailable(username);
     const tag = usernameResponse.final_tag;
+    const otp = response.message === "not_TLE" ? response.otp : generateOTP();
     const accountCreds = {
       $set: {
         username,
@@ -130,9 +131,9 @@ router.post("/signup", expressRateLimit("auth"), async (req, res) => {
         password: hashedPassword,
         dob,
         authorized,
+        ...(response.message === "TLE_2" && { verification: [{ timestamp: Date.now(), code: otp }] }),
       },
     };
-    let otp = response.message === "not_TLE" ? response.otp : generateOTP();
     const newResponse = await updatingCreds(accountCreds, otp, email, username);
     return res.status(newResponse.status).json({
       message: newResponse.message,
