@@ -3,9 +3,10 @@ import { sendMail } from "./email.js";
 import { storeOtp } from "./otpService.js";
 
 export async function isUsernameAvailable(username) {
-  const latestTaggedUser = await User.findOne({
-    tag: { $regex: "^[0-9]{4}$" },
-  })
+  const existingUser = await User.findOne({ username }).lean();
+  const isAvailable = !existingUser;
+
+  const latestTaggedUser = await User.findOne()
     .sort({ tag: -1 })
     .select("tag")
     .lean();
@@ -14,7 +15,11 @@ export async function isUsernameAvailable(username) {
     ? parseInt(latestTaggedUser.tag, 10) + 1
     : 1;
 
-  return { final_tag: generateTag(nextTagNumber), tag_counter: nextTagNumber };
+  return {
+    available: isAvailable,
+    final_tag: generateTag(nextTagNumber),
+    tag_counter: nextTagNumber,
+  };
 }
 
 export function signup(email, username, password, dob) {
