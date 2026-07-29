@@ -101,7 +101,9 @@ function NotificationListener() {
           "x-auth-token": localStorage.getItem("token"),
         },
       }).then((r) => r.json());
+.catch(err => console.error(err))
       res.then((data) => {
+.catch(err => console.error(err))
         if (data.status === 200) {
           dispatch(set_unread_summary(data.summary));
         }
