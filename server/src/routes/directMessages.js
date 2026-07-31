@@ -40,7 +40,7 @@ function getAuthorizedUser(req, res) {
 }
 
 function getThreadParticipants(userId, friendId) {
-  return [userId, friendId].sort();
+  return [userId, friendId].sort((a, b) => a - b);
 }
 
 router.post("/get_direct_messages", getDirectMessagesValidator, validate, async (req, res) => {
