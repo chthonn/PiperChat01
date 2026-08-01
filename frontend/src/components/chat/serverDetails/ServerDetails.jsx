@@ -55,7 +55,8 @@ function ServerDetails({ new_req_recieved, elem, onNavigate }) {
         server_id: server_id,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status == 200) {
       new_req_recieved(1);
       handleClose();
