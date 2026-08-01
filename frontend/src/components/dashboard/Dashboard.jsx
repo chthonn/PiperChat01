@@ -63,7 +63,8 @@ function Dashboard() {
           "x-auth-token": localStorage.getItem("token"),
         },
       });
-      const data = await res.json();
+      if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
 
       const incoming_reqs = Array.isArray(data.incoming_reqs)
         ? data.incoming_reqs
