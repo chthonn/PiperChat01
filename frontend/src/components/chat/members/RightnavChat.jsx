@@ -27,7 +27,8 @@ function RightnavChat() {
       }),
     });
 
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status === 200) {
       dispatch(
         server_members(
