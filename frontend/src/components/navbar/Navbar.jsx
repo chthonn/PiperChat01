@@ -115,7 +115,8 @@ function Navbar({ new_req_recieved, user_cred, onNavigate }) {
         server_image: image_url,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status === 200) {
       handleClose();
       new_req_recieved(1);
@@ -223,7 +224,7 @@ function Navbar({ new_req_recieved, user_cred, onNavigate }) {
               </DialogDescription>
 
               <div className="mt-4 grid gap-2">
-                {template.map((elem, index) => (
+                {(template ?? []).map((elem, index) => (
                   <button
                     key={`${elem.text}-${index}`}
                     type="button"
