@@ -55,7 +55,8 @@ function ServerDetails({ new_req_recieved, elem, onNavigate }) {
         server_id: server_id,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status == 200) {
       new_req_recieved(1);
       handleClose();
@@ -111,7 +112,7 @@ function ServerDetails({ new_req_recieved, elem, onNavigate }) {
 
         {show_channels ? (
           <div className="mt-2 space-y-1 px-2">
-            {elem.channels.map((channel_elem) => {
+            {elem.(channels ?? []).map((channel_elem) => {
               const unread = unreadServer?.channels?.[channel_elem._id];
               const isText = channel_elem.channel_type == "text";
 

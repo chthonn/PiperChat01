@@ -36,7 +36,8 @@ function DirectMessage() {
       },
       body: JSON.stringify({ friend_id: activeFriend.id }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status === 200) {
       setMessages(data.messages);
     }
@@ -98,7 +99,7 @@ function DirectMessage() {
       }
 
       setMessages((currentMessages) =>
-        currentMessages.map((entry) =>
+        (currentMessages ?? []).map((entry) =>
           String(entry.timestamp) === String(message.timestamp) &&
           entry.sender_id === message.friend_id
             ? { ...entry, content: message.content }
@@ -183,7 +184,8 @@ function DirectMessage() {
         content: message,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status !== 200) {
       setInput(message);
     }
@@ -207,11 +209,12 @@ function DirectMessage() {
         content: editingContent,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
 
     if (data.status === 200) {
       setMessages((currentMessages) =>
-        currentMessages.map((entry) =>
+        (currentMessages ?? []).map((entry) =>
           String(entry.timestamp) === String(message.timestamp) &&
           entry.sender_id === currentUser.id
             ? { ...entry, content: editingContent.trim() }
@@ -235,7 +238,8 @@ function DirectMessage() {
         timestamp: message.timestamp,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
 
     if (data.status === 200) {
       setMessages((currentMessages) =>
