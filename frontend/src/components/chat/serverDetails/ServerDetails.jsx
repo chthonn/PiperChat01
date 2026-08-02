@@ -112,7 +112,7 @@ const data = await res.json();
 
         {show_channels ? (
           <div className="mt-2 space-y-1 px-2">
-            {elem.channels.map((channel_elem) => {
+            {elem.(channels ?? []).map((channel_elem) => {
               const unread = unreadServer?.channels?.[channel_elem._id];
               const isText = channel_elem.channel_type == "text";
 
