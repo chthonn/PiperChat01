@@ -27,7 +27,8 @@ function RightnavChat() {
       }),
     });
 
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status === 200) {
       dispatch(
         server_members(
@@ -43,7 +44,7 @@ function RightnavChat() {
         ALL MEMBERS — {all_users.length}
       </div>
       <div className="mt-3 space-y-2">
-        {all_users.map((elem) => {
+        {(all_users ?? []).map((elem) => {
           const memberId = String(elem.user_id || elem._id || elem.id);
           const isOnline = Boolean(onlineUsers[memberId]);
 
