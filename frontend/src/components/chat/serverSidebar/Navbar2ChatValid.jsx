@@ -81,7 +81,8 @@ function Navbar2ChatValid({ onNavigate }) {
         server_pic: server_details.server_pic,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status == 200) {
       setinvite_link(`${front_end_url}/invite/${data.invite_code}`);
     }
@@ -98,7 +99,8 @@ function Navbar2ChatValid({ onNavigate }) {
         server_id,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status == 200) {
       dispatch(update_options());
       Navigate("/channels/@me");
@@ -116,7 +118,8 @@ function Navbar2ChatValid({ onNavigate }) {
         server_id,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status == 200) {
       dispatch(update_options());
       Navigate("/channels/@me");
@@ -142,7 +145,8 @@ function Navbar2ChatValid({ onNavigate }) {
         server_id,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (!Array.isArray(data) || !data[0]) {
       dispatch(update_options());
       Navigate("/channels/@me");
@@ -189,7 +193,8 @@ function Navbar2ChatValid({ onNavigate }) {
         server_id: server_id,
       }),
     });
-    const data = await res.json();
+    if (!res.ok) throw new Error("Request failed");
+const data = await res.json();
     if (data.status == 200) {
       server_info();
       handleClose();
