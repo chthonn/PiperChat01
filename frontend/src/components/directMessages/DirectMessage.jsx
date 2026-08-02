@@ -99,7 +99,7 @@ const data = await res.json();
       }
 
       setMessages((currentMessages) =>
-        currentMessages.map((entry) =>
+        (currentMessages ?? []).map((entry) =>
           String(entry.timestamp) === String(message.timestamp) &&
           entry.sender_id === message.friend_id
             ? { ...entry, content: message.content }

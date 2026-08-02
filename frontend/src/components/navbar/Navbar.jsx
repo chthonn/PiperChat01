@@ -224,7 +224,7 @@ const data = await res.json();
               </DialogDescription>
 
               <div className="mt-4 grid gap-2">
-                {template.map((elem, index) => (
+                {(template ?? []).map((elem, index) => (
                   <button
                     key={`${elem.text}-${index}`}
                     type="button"
