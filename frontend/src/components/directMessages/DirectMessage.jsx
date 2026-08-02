@@ -214,7 +214,7 @@ const data = await res.json();
 
     if (data.status === 200) {
       setMessages((currentMessages) =>
-        currentMessages.map((entry) =>
+        (currentMessages ?? []).map((entry) =>
           String(entry.timestamp) === String(message.timestamp) &&
           entry.sender_id === currentUser.id
             ? { ...entry, content: editingContent.trim() }
