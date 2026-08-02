@@ -317,7 +317,7 @@ const data = await res.json();
 
         {server_details.length == 0 ? null : (
           <div className="px-1 pb-2">
-            {server_details.categories.map((elem) => (
+            {server_details.(categories ?? []).map((elem) => (
               <ServerDetails
                 key={elem._id}
                 new_req_recieved={new_req_recieved}

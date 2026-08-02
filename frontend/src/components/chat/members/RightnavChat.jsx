@@ -44,7 +44,7 @@ const data = await res.json();
         ALL MEMBERS — {all_users.length}
       </div>
       <div className="mt-3 space-y-2">
-        {all_users.map((elem) => {
+        {(all_users ?? []).map((elem) => {
           const memberId = String(elem.user_id || elem._id || elem.id);
           const isOnline = Boolean(onlineUsers[memberId]);
 
