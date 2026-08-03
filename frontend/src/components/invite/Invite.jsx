@@ -86,7 +86,7 @@ function Invite() {
 
       <div className="relative grid min-h-dvh place-items-center p-6">
         <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-black/40 p-6 shadow-soft backdrop-blur-xl sm:p-8">
-          {invalid_invite_link == null ? (
+          {invalid_invite_link === null ? (
             <div className="flex items-center gap-3 text-white/70">
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-brand-400" />
               <div className="text-sm font-semibold">Loading invite…</div>
