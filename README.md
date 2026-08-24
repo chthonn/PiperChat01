@@ -258,3 +258,6 @@ npm run test:auth:unit
 Thanks to all contributors ❤️
 
 [![Contributors](https://contrib.rocks/image?repo=chthonn/PiperChat01)](https://github.com/chthonn/PiperChat01/graphs/contributors)
+## Code of Conduct
+
+See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
