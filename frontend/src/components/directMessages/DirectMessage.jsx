@@ -5,6 +5,7 @@ import socket from "../socket/Socket";
 import { clear_dm_unread } from "../../store/unreadSlice";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import ConfirmDialog from "../ui/confirmDialog";
 import { Pencil, Trash2, Save, Send } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -16,6 +17,7 @@ function DirectMessage() {
   const [input, setInput] = useState("");
   const [editingTimestamp, setEditingTimestamp] = useState(null);
   const [editingContent, setEditingContent] = useState("");
+  const [pendingDelete, setPendingDelete] = useState(null);
   const [friendIsTyping, setFriendIsTyping] = useState(false);
   const typingTimeoutRef = useRef(null);
   const isTypingRef = useRef(false);
@@ -100,8 +102,8 @@ function DirectMessage() {
       setMessages((currentMessages) =>
         currentMessages.map((entry) =>
           String(entry.timestamp) === String(message.timestamp) &&
-          entry.sender_id === message.friend_id
-            ? { ...entry, content: message.content }
+          entry.sender_id === message.sender_id
+            ? { ...entry, content: message.content, is_edited: message.is_edited ?? true }
             : entry
         )
       );
@@ -117,7 +119,7 @@ function DirectMessage() {
           (entry) =>
             !(
               String(entry.timestamp) === String(message.timestamp) &&
-              entry.sender_id === message.friend_id
+              entry.sender_id === message.sender_id
             )
         )
       );
@@ -214,7 +216,7 @@ function DirectMessage() {
         currentMessages.map((entry) =>
           String(entry.timestamp) === String(message.timestamp) &&
           entry.sender_id === currentUser.id
-            ? { ...entry, content: editingContent.trim() }
+            ? { ...entry, content: editingContent.trim(), is_edited: true }
             : entry
         )
       );
@@ -223,7 +225,13 @@ function DirectMessage() {
     }
   };
 
-  const deleteMessage = async (message) => {
+  const confirmDelete = async () => {
+    const message = pendingDelete;
+    setPendingDelete(null);
+    if (!message) {
+      return;
+    }
+
     const res = await fetch(`${url}/direct-messages/delete_direct_message`, {
       method: "POST",
       headers: {
@@ -312,7 +320,12 @@ function DirectMessage() {
                           if (e.key === "Enter" && editingContent.trim()) {
                             editMessage(message);
                           }
+                          if (e.key === "Escape") {
+                            setEditingTimestamp(null);
+                            setEditingContent("");
+                          }
                         }}
+                        autoFocus
                       />
                       <Button
                         type="button"
@@ -336,6 +349,11 @@ function DirectMessage() {
                       >
                         {message.content}
                       </div>
+                      {message.is_edited ? (
+                        <div className="mt-0.5 text-right text-[10px] font-semibold text-white/35">
+                          (edited)
+                        </div>
+                      ) : null}
 
                       {mine ? (
                         <div
@@ -357,7 +375,7 @@ function DirectMessage() {
                           <button
                             type="button"
                             className="rounded-xl border border-white/10 bg-zinc-950/70 p-1.5 text-white/65 shadow-soft backdrop-blur transition hover:bg-zinc-950/85 hover:text-white"
-                            onClick={() => deleteMessage(message)}
+                            onClick={() => setPendingDelete(message)}
                             title="Delete"
                             aria-label="Delete"
                           >
@@ -410,6 +428,18 @@ function DirectMessage() {
           </Button>
         </form>
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDelete(null);
+          }
+        }}
+        title="Delete message"
+        description="Are you sure you want to delete this message? This cannot be undone."
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

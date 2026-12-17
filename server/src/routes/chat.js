@@ -227,6 +227,7 @@ router.post("/edit_server_message", editServerMessageValidator, validate, async 
     }
 
     message.content = content.trim();
+    message.is_edited = true;
     await chatDoc.save();
     await cache.del(`chat:${server_id}:${channel_id}`);
 
@@ -236,6 +237,7 @@ router.post("/edit_server_message", editServerMessageValidator, validate, async 
         timestamp,
         sender_id: senderId,
         content: message.content,
+        is_edited: true,
       });
     }
 
