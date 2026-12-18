@@ -323,8 +323,17 @@ function Register() {
           "Code expired. A new one has been sent to your email."
         );
         setotp_alert_box(true);
+      } else if (data.status === 429) {
+        setotp_alert_message(
+          data.error ||
+            data.message ||
+            "Too many attempts. Please request a new code."
+        );
+        setotp_alert_box(true);
       } else {
-        setotp_alert_message("Verification failed. Please try again.");
+        setotp_alert_message(
+          data.error || data.message || "Verification failed. Please try again."
+        );
         setotp_alert_box(true);
       }
     } catch {
