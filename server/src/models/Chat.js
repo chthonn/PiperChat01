@@ -16,6 +16,12 @@ const chatSchema = new mongoose.Schema({
           timestamp: String,
           is_pinned: { type: Boolean, default: false },
           is_edited: { type: Boolean, default: false },
+          reactions: [
+            {
+              emoji: String,
+              users: [String],
+            },
+          ],
         },
       ],
     },

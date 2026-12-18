@@ -11,6 +11,12 @@ const directMessageThreadSchema = new mongoose.Schema({
       content: String,
       timestamp: Number,
       is_edited: { type: Boolean, default: false },
+      reactions: [
+        {
+          emoji: String,
+          users: [String],
+        },
+      ],
     },
   ],
 });
