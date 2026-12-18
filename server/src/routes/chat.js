@@ -8,6 +8,7 @@ import Chat from "../models/Chat.js";
 import Server from "../models/Server.js";
 import User from "../models/User.js";
 import * as cache from "../lib/cache.js";
+import { serializeReactions, toggleReactionEntry } from "../lib/reactions.js";
 import { isServerOwner } from "../lib/serverAuthorization.js";
 import logger from "../lib/winston.js";
 import { getChats } from "../services/chatService.js";
@@ -16,7 +17,7 @@ import { getIO } from "../socket/runtime.js";
 
 import expressRateLimit from "../middleware/rateLimit.js";
 
-import { deleteServerMessageValidator, editServerMessageValidator, getMessagesValidator, storeMessageValidator } from "../validators/chat.js";
+import { deleteServerMessageValidator, editServerMessageValidator, getMessagesValidator, storeMessageValidator, toggleServerMessageReactionValidator } from "../validators/chat.js";
 import validate from "../middleware/validate.js";
 
 const router = express.Router();
@@ -376,6 +377,70 @@ router.post("/delete_server_message", deleteServerMessageValidator, validate, as
   } catch (error) {
     logger.error(`Error deleting message: ${error.message}`);
     res.status(500).json({ status: 500, message: "Failed to delete message" });
+  }
+});
+
+router.post("/toggle_server_message_reaction", toggleServerMessageReactionValidator, validate, async (req, res) => {
+  const { server_id, channel_id, timestamp, sender_id, emoji } = req.body;
+  const user = getAuthorizedUser(req, res);
+  if (!user) {
+    return;
+  }
+
+  try {
+    const chatDoc = await Chat.findOne({
+      server_id,
+      "channels.channel_id": channel_id,
+    });
+    if (!chatDoc) {
+      return res.status(404).json({ status: 404, message: "Chat not found" });
+    }
+
+    const channel = chatDoc.channels.find(
+      (entry) => entry.channel_id === channel_id,
+    );
+    const message = findChatMessage(channel, timestamp, sender_id);
+
+    if (!message) {
+      return res
+        .status(404)
+        .json({ status: 404, message: "Message not found" });
+    }
+
+    const { reactions, action } = toggleReactionEntry(
+      message.reactions,
+      emoji,
+      user.id,
+    );
+    message.reactions = reactions;
+
+    await chatDoc.save();
+    await cache.del(`chat:${server_id}:${channel_id}`);
+
+    const serialized = serializeReactions(message.reactions);
+    const io = getIO();
+    if (io) {
+      io.to(`channel:${channel_id}`).emit("server_message_reaction_updated", {
+        timestamp,
+        sender_id,
+        emoji,
+        action,
+        user_id: String(user.id),
+        reactions: serialized,
+      });
+    }
+
+    res.status(200).json({
+      status: 200,
+      message: action === "add" ? "Reaction added" : "Reaction removed",
+      action,
+      reactions: serialized,
+    });
+  } catch (error) {
+    logger.error(`Error toggling message reaction: ${error.message}`);
+    res
+      .status(500)
+      .json({ status: 500, message: "Failed to toggle reaction" });
   }
 });
 
