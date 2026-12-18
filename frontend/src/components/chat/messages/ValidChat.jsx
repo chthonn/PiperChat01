@@ -6,6 +6,7 @@ import { useParams } from "react-router-dom";
 import { clear_channel_unread } from "../../../store/unreadSlice";
 import { Input } from "../../ui/input";
 import { Button } from "../../ui/button";
+import ConfirmDialog from "../../ui/confirmDialog";
 import { resolveProfilePic, handleImageError } from "../../../shared/imageFallbacks";
 import { API_BASE_URL } from "../../../config";
 
@@ -30,6 +31,7 @@ function ValidChat() {
   const [all_messages, setall_messages] = useState([]);
   const [editingTimestamp, setEditingTimestamp] = useState(null);
   const [editingContent, setEditingContent] = useState("");
+  const [pendingDelete, setPendingDelete] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [typingUsers, setTypingUsers] = useState({});
@@ -197,7 +199,7 @@ function ValidChat() {
         currentMessages.map((entry) =>
           String(entry.timestamp) === String(message.timestamp) &&
           entry.sender_id === id
-            ? { ...entry, content: editingContent.trim() }
+            ? { ...entry, content: editingContent.trim(), is_edited: true }
             : entry
         )
       );
@@ -206,7 +208,13 @@ function ValidChat() {
     }
   };
 
-  const deleteMessage = async (message) => {
+  const confirmDelete = async () => {
+    const message = pendingDelete;
+    setPendingDelete(null);
+    if (!message) {
+      return;
+    }
+
     const res = await fetch(`${url}/chat/delete_server_message`, {
       method: "POST",
       headers: {
@@ -289,7 +297,11 @@ function ValidChat() {
         (currentMessages || []).map((entry) =>
           String(entry.timestamp) === String(message_data.timestamp) &&
           entry.sender_id === message_data.sender_id
-            ? { ...entry, content: message_data.content }
+            ? {
+                ...entry,
+                content: message_data.content,
+                is_edited: message_data.is_edited ?? true,
+              }
             : entry
         )
       );
@@ -465,6 +477,11 @@ function ValidChat() {
                     <div className="text-[10px] leading-none text-white/35">
                       {timestamp}
                     </div>
+                    {elem.is_edited ? (
+                      <div className="text-[10px] leading-none text-white/35">
+                        (edited)
+                      </div>
+                    ) : null}
                     {elem.is_pinned ? (
                       <div className="inline-flex items-center gap-1 rounded-full border border-brand-300/25 bg-brand-300/10 px-2 py-0.5 text-[10px] font-semibold text-brand-200">
                         <Pin className="h-3 w-3" />
@@ -489,7 +506,7 @@ function ValidChat() {
                           <button
                             type="button"
                             className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
-                            onClick={() => deleteMessage(elem)}
+                            onClick={() => setPendingDelete(elem)}
                             title="Delete"
                             aria-label="Delete"
                           >
@@ -583,6 +600,18 @@ function ValidChat() {
           </Button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDelete(null);
+          }
+        }}
+        title="Delete message"
+        description="Are you sure you want to delete this message? This cannot be undone."
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

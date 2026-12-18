@@ -10,6 +10,7 @@ const directMessageThreadSchema = new mongoose.Schema({
       sender_pic: String,
       content: String,
       timestamp: Number,
+      is_edited: { type: Boolean, default: false },
     },
   ],
 });
