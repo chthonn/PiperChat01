@@ -172,6 +172,27 @@ function AlertBanner({ message, onClose }) {
   );
 }
 
+function extractValidationMessage(data) {
+  if (data && data.errors && typeof data.errors === "object") {
+    const messages = [
+      ...new Set(
+        Object.values(data.errors)
+          .map((entry) => entry && entry.msg)
+          .filter(Boolean)
+      ),
+    ];
+    if (messages.length > 0) {
+      return messages.join(" ");
+    }
+  }
+  if (data && typeof data.message === "string") {
+    if (data.message === "password length") {
+      return "Password must be at least 7 characters long.";
+    }
+  }
+  return "Registration failed. Please try again.";
+}
+
 function Register() {
   const Navigate = useNavigate();
   const [days, setdays] = useState([]);
@@ -282,7 +303,7 @@ function Register() {
           setalert_message("Please fill in all fields.");
           setalert_box(true);
         } else if (data.status === 400) {
-          setalert_message("Password must be at least 7 characters long.");
+          setalert_message(extractValidationMessage(data));
           setalert_box(true);
         } else {
           setalert_message("Registration failed. Please try again.");
