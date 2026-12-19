@@ -10,7 +10,7 @@ import logger from "../lib/winston.js";
 import { authToken } from "../middleware/auth.js";
 import User from "../models/User.js";
 import { generateOTP, sendMail } from "../services/email.js";
-import { storeOtp, getStoredOtp, deleteOtp } from "../services/otpService.js";
+import { storeOtp, getStoredOtp, deleteOtp, isOtpLocked, clearOtpLock, resetOtpAttempts, recordFailedOtpAttempt } from "../services/otpService.js";
 import {
   isUsernameAvailable,
   signup,
@@ -176,7 +176,10 @@ router.post("/signup", expressRateLimit("auth"), signupValidator, validate, asyn
   }
 });
 
-router.post("/verify", expressRateLimit("otp"), verifyOtpValidator, validate, async (req, res) => {
+const OTP_LOCKED_MESSAGE =
+  "Too many incorrect attempts. Please request a new code.";
+
+router.post("/verify", expressRateLimit("otp_verify"), verifyOtpValidator, validate, async (req, res) => {
   const { email } = req.body;
   const otpValue = String(req.body.otp_value || "").trim();
 
@@ -186,16 +189,26 @@ router.post("/verify", expressRateLimit("otp"), verifyOtpValidator, validate, as
       return res.status(404).json({ error: "User not found", status: 404 });
     }
 
+    if (await isOtpLocked(email)) {
+      return res.status(429).json({ error: OTP_LOCKED_MESSAGE, status: 429 });
+    }
+
     const username = user.username;
     const currentOtp = await getStoredOtp(email);
 
     if (currentOtp) {
       if (otpValue === currentOtp) {
+        await resetOtpAttempts(email);
         await User.updateOne({ email }, { $set: { authorized: true } });
         await deleteOtp(email);
         return res
           .status(201)
           .json({ message: "Congrats you are verified now", status: 201 });
+      }
+
+      const { locked } = await recordFailedOtpAttempt(email);
+      if (locked) {
+        return res.status(429).json({ error: OTP_LOCKED_MESSAGE, status: 429 });
       }
 
       return res.status(432).json({ error: "Invalid otp", status: 432 });
@@ -239,6 +252,11 @@ router.post("/resend_otp", expressRateLimit("otp"), resendOtpValidator, validate
         email_sent: false,
       });
     }
+
+    // A deliberately requested fresh code clears any brute-force lock
+    // and starts a new attempt budget.
+    await clearOtpLock(email);
+    await resetOtpAttempts(email);
 
     const mailResult = await sendMail(otp, email, username);
     return res.status(201).json({

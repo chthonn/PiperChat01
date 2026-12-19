@@ -10,6 +10,35 @@ const redisUrl =
 
 let redisConnectPromise = null;
 
+// Used only when no Redis URL is configured at all, so OTP storage and
+// caching still work in local/dev environments without a Redis server.
+// When a Redis URL IS configured but unreachable, behavior is unchanged
+// (null/false) to avoid split-brain between the two stores.
+const memoryStore = new Map();
+
+function memoryGet(key) {
+  const entry = memoryStore.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt && Date.now() >= entry.expiresAt) {
+    memoryStore.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function memorySet(key, value, ttlSeconds) {
+  const ttl = Number(ttlSeconds);
+  const expiresAt =
+    Number.isFinite(ttl) && ttl > 0 ? Date.now() + ttl * 1000 : 0;
+  memoryStore.set(key, { value, expiresAt });
+  return true;
+}
+
+function memoryDel(key) {
+  memoryStore.delete(key);
+  return true;
+}
+
 async function getRedis() {
   if (!redisUrl) return null;
 
@@ -34,7 +63,7 @@ async function getRedis() {
 
 async function getJson(key) {
   const client = await getRedis();
-  if (!client) return null;
+  if (!client) return redisUrl ? null : memoryGet(key);
 
   try {
     const raw = await client.get(key);
@@ -47,7 +76,7 @@ async function getJson(key) {
 
 async function setJson(key, value, ttlSeconds = config.REDIS_CACHE_TTL_SECONDS) {
   const client = await getRedis();
-  if (!client) return false;
+  if (!client) return redisUrl ? false : memorySet(key, value, ttlSeconds);
 
   try {
     const ttl = Number(ttlSeconds);
@@ -65,7 +94,7 @@ async function setJson(key, value, ttlSeconds = config.REDIS_CACHE_TTL_SECONDS) 
 
 async function del(key) {
   const client = await getRedis();
-  if (!client) return false;
+  if (!client) return redisUrl ? false : memoryDel(key);
 
   try {
     await client.del(key);
