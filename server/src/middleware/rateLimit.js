@@ -42,6 +42,14 @@ const rateLimitOpt = new Map([
     },
   ],
   [
+    "otp_verify",
+    {
+      ...defaultLimitOpt,
+      limit: 5,
+      message: "Too many verification attempts. Please try again later.",
+    },
+  ],
+  [
     "chat",
     {
       ...defaultLimitOpt,
