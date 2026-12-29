@@ -1,7 +1,11 @@
-import { getPasswordStrength } from "../../utils/passwordStrength";
+import {
+  getPasswordStrength,
+  getMissingPasswordRequirements,
+} from "../../utils/passwordStrength";
 
 function PasswordStrengthMeter({ password }) {
   const { score, label, color } = getPasswordStrength(password);
+  const missing = getMissingPasswordRequirements(password);
 
   if (!password) return null;
 
@@ -27,6 +31,14 @@ function PasswordStrengthMeter({ password }) {
       >
         {label} password
       </p>
+      {missing.length > 0 ? (
+        <p
+          className="text-[11px] font-medium"
+          style={{ color: "rgba(255,255,255,0.4)" }}
+        >
+          Needs: {missing.join(", ")}
+        </p>
+      ) : null}
     </div>
   );
 }
