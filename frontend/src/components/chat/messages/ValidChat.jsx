@@ -7,6 +7,7 @@ import { clear_channel_unread } from "../../../store/unreadSlice";
 import { Input } from "../../ui/input";
 import { Button } from "../../ui/button";
 import ConfirmDialog from "../../ui/confirmDialog";
+import { MessageReactions, ReactionButton } from "../../ui/messageReactions";
 import { resolveProfilePic, handleImageError } from "../../../shared/imageFallbacks";
 import { API_BASE_URL } from "../../../config";
 
@@ -266,6 +267,34 @@ function ValidChat() {
     }
   };
 
+  const toggleReaction = async (message, emoji) => {
+    const res = await fetch(`${url}/chat/toggle_server_message_reaction`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-auth-token": localStorage.getItem("token"),
+      },
+      body: JSON.stringify({
+        server_id,
+        channel_id,
+        timestamp: message.timestamp,
+        sender_id: message.sender_id,
+        emoji,
+      }),
+    });
+    const data = await res.json();
+    if (data.status === 200) {
+      setall_messages((currentMessages) =>
+        currentMessages.map((entry) =>
+          String(entry.timestamp) === String(message.timestamp) &&
+          String(entry.sender_id) === String(message.sender_id)
+            ? { ...entry, reactions: data.reactions }
+            : entry
+        )
+      );
+    }
+  };
+
   useEffect(() => {
     const handleReceiveMessage = (messageData) => {
       setTypingUsers((currentUsers) => {
@@ -330,6 +359,17 @@ function ValidChat() {
       );
     };
 
+    const handleReactionUpdated = (message_data) => {
+      setall_messages((currentMessages) =>
+        (currentMessages || []).map((entry) =>
+          String(entry.timestamp) === String(message_data.timestamp) &&
+          String(entry.sender_id) === String(message_data.sender_id)
+            ? { ...entry, reactions: message_data.reactions }
+            : entry
+        )
+      );
+    };
+
     const handleTyping = (typingData) => {
       if (
         String(typingData?.server_id) !== String(server_id) ||
@@ -377,6 +417,7 @@ function ValidChat() {
     socket.on("server_message_updated", handleUpdatedMessage);
     socket.on("server_message_deleted", handleDeletedMessage);
     socket.on("server_message_pin_updated", handlePinUpdatedMessage);
+    socket.on("server_message_reaction_updated", handleReactionUpdated);
     socket.on("server_typing", handleTyping);
     socket.on("server_stop_typing", handleStopTyping);
 
@@ -385,6 +426,7 @@ function ValidChat() {
       socket.off("server_message_updated", handleUpdatedMessage);
       socket.off("server_message_deleted", handleDeletedMessage);
       socket.off("server_message_pin_updated", handlePinUpdatedMessage);
+      socket.off("server_message_reaction_updated", handleReactionUpdated);
       socket.off("server_typing", handleTyping);
       socket.off("server_stop_typing", handleStopTyping);
       Object.values(typingUserTimeoutsRef.current).forEach(clearTimeout);
@@ -489,6 +531,9 @@ function ValidChat() {
                       </div>
                     ) : null}
                     <div className="ml-auto flex items-center gap-1">
+                      <ReactionButton
+                        onToggle={(emoji) => toggleReaction(elem, emoji)}
+                      />
                       {mine ? (
                         <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
                           <button
@@ -560,6 +605,12 @@ function ValidChat() {
                       {elem.content}
                     </div>
                   )}
+
+                  <MessageReactions
+                    reactions={elem.reactions}
+                    currentUserId={id}
+                    onToggle={(emoji) => toggleReaction(elem, emoji)}
+                  />
                 </div>
               </div>
             );

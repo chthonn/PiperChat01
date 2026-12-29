@@ -6,6 +6,7 @@ import { clear_dm_unread } from "../../store/unreadSlice";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import ConfirmDialog from "../ui/confirmDialog";
+import { MessageReactions, ReactionButton } from "../ui/messageReactions";
 import { Pencil, Trash2, Save, Send } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -125,6 +126,21 @@ function DirectMessage() {
       );
     };
 
+    const handleReactionUpdated = (message) => {
+      if (!activeFriend || message.friend_id !== activeFriend.id) {
+        return;
+      }
+
+      setMessages((currentMessages) =>
+        currentMessages.map((entry) =>
+          String(entry.timestamp) === String(message.timestamp) &&
+          String(entry.sender_id) === String(message.sender_id)
+            ? { ...entry, reactions: message.reactions }
+            : entry
+        )
+      );
+    };
+
     const handleTyping = ({ from }) => {
       if (activeFriend && String(from) === String(activeFriend.id)) {
         setFriendIsTyping(true);
@@ -139,12 +155,14 @@ function DirectMessage() {
     socket.on("direct_message_received", handleIncomingMessage);
     socket.on("direct_message_updated", handleUpdatedMessage);
     socket.on("direct_message_deleted", handleDeletedMessage);
+    socket.on("direct_message_reaction_updated", handleReactionUpdated);
     socket.on("dm_typing", handleTyping);
     socket.on("dm_stop_typing", handleStopTyping);
     return () => {
       socket.off("direct_message_received", handleIncomingMessage);
       socket.off("direct_message_updated", handleUpdatedMessage);
       socket.off("direct_message_deleted", handleDeletedMessage);
+      socket.off("direct_message_reaction_updated", handleReactionUpdated);
       socket.off("dm_typing", handleTyping);
       socket.off("dm_stop_typing", handleStopTyping);
       setFriendIsTyping(false);
@@ -255,6 +273,36 @@ function DirectMessage() {
     }
   };
 
+  const toggleReaction = async (message, emoji) => {
+    const res = await fetch(
+      `${url}/direct-messages/toggle_direct_message_reaction`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-auth-token": localStorage.getItem("token"),
+        },
+        body: JSON.stringify({
+          friend_id: activeFriend.id,
+          timestamp: message.timestamp,
+          sender_id: message.sender_id,
+          emoji,
+        }),
+      }
+    );
+    const data = await res.json();
+    if (data.status === 200) {
+      setMessages((currentMessages) =>
+        currentMessages.map((entry) =>
+          String(entry.timestamp) === String(message.timestamp) &&
+          String(entry.sender_id) === String(message.sender_id)
+            ? { ...entry, reactions: data.reactions }
+            : entry
+        )
+      );
+    }
+  };
+
   if (!activeFriend) {
     return null;
   }
@@ -355,34 +403,46 @@ function DirectMessage() {
                         </div>
                       ) : null}
 
-                      {mine ? (
-                        <div
-                          className={[
-                            "absolute -top-2 right-2 flex items-center gap-1",
-                            "opacity-0 transition-opacity",
-                            "group-hover:opacity-100 focus-within:opacity-100",
-                          ].join(" ")}
-                        >
-                          <button
-                            type="button"
-                            className="rounded-xl border border-white/10 bg-zinc-950/70 p-1.5 text-white/65 shadow-soft backdrop-blur transition hover:bg-zinc-950/85 hover:text-white"
-                            onClick={() => startEditing(message)}
-                            title="Edit"
-                            aria-label="Edit"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            className="rounded-xl border border-white/10 bg-zinc-950/70 p-1.5 text-white/65 shadow-soft backdrop-blur transition hover:bg-zinc-950/85 hover:text-white"
-                            onClick={() => setPendingDelete(message)}
-                            title="Delete"
-                            aria-label="Delete"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ) : null}
+                      <MessageReactions
+                        reactions={message.reactions}
+                        currentUserId={currentUser.id}
+                        onToggle={(emoji) => toggleReaction(message, emoji)}
+                        align={mine ? "end" : "start"}
+                      />
+
+                      <div
+                        className={[
+                          "absolute -top-2 right-2 flex items-center gap-1",
+                          "opacity-0 transition-opacity",
+                          "group-hover:opacity-100 focus-within:opacity-100",
+                        ].join(" ")}
+                      >
+                        <ReactionButton
+                          onToggle={(emoji) => toggleReaction(message, emoji)}
+                        />
+                        {mine ? (
+                          <>
+                            <button
+                              type="button"
+                              className="rounded-xl border border-white/10 bg-zinc-950/70 p-1.5 text-white/65 shadow-soft backdrop-blur transition hover:bg-zinc-950/85 hover:text-white"
+                              onClick={() => startEditing(message)}
+                              title="Edit"
+                              aria-label="Edit"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              className="rounded-xl border border-white/10 bg-zinc-950/70 p-1.5 text-white/65 shadow-soft backdrop-blur transition hover:bg-zinc-950/85 hover:text-white"
+                              onClick={() => setPendingDelete(message)}
+                              title="Delete"
+                              aria-label="Delete"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
                     </div>
                   )}
                 </div>

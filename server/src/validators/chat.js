@@ -2,7 +2,9 @@ import { body } from "express-validator";
 import {
   channelIdValidator,
   channelNameValidator,
+  emojiValidator,
   messageContentValidator,
+  messageSenderIdValidator,
   profilePicValidator,
   serverIdValidator,
   tagValidator,
@@ -35,4 +37,12 @@ export const deleteServerMessageValidator = [
   serverIdValidator(),
   channelIdValidator(),
   timestampValidator(),
+];
+
+export const toggleServerMessageReactionValidator = [
+  serverIdValidator(),
+  channelIdValidator(),
+  timestampValidator(),
+  messageSenderIdValidator(),
+  emojiValidator(),
 ];

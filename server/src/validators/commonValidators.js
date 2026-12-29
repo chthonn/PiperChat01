@@ -123,3 +123,19 @@ export const profilePicValidator = () =>
 
 export const friendIdValidator = () =>
   body("friend_id").trim().notEmpty().withMessage("Friend ID is required");
+
+export const emojiValidator = () =>
+  body("emoji")
+    .trim()
+    .notEmpty()
+    .withMessage("Emoji is required")
+    .isString()
+    .withMessage("Emoji must be a string")
+    .isLength({ min: 1, max: 16 })
+    .withMessage("Invalid emoji");
+
+export const messageSenderIdValidator = (field = "sender_id") =>
+  body(field)
+    .trim()
+    .notEmpty()
+    .withMessage("Message sender ID is required");

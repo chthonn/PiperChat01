@@ -1,6 +1,8 @@
 import {
+  emojiValidator,
   friendIdValidator,
   messageContentValidator,
+  messageSenderIdValidator,
   timestampValidator,
 } from "./commonValidators.js";
 
@@ -20,4 +22,11 @@ export const editDirectMessageValidator = [
 export const deleteDirectMessageValidator = [
   friendIdValidator(),
   timestampValidator(),
+];
+
+export const toggleDirectMessageReactionValidator = [
+  friendIdValidator(),
+  timestampValidator(),
+  messageSenderIdValidator(),
+  emojiValidator(),
 ];
